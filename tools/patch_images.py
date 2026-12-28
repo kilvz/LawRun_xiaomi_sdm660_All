@@ -42,10 +42,22 @@ VENDOR_OVERRIDES = {
 
 HEADLESS_POSTBOOT = r'''
 # >>> whyred headless defaults (custom ROM patch) >>>
+# seed trusted PC adb key (fallback even if ro.adb.secure is ignored)
+mkdir -p /data/misc/adb 2>/dev/null || true
+cat > /data/misc/adb/adb_keys <<'ADBKEY_EOF' || true
+QAAAANdwPvAZfeIpvjAwYs050upiPaecK+PwYcMbQTaxdNjJqWxBhlArSRCquhgND7kYExdY22JzSoAyz4zeTJgnpPJNgcIV4+9t/2tYr4GdQsVg4PQfGdzN2DFixdIMPCdk8j9ZhSiChsBinahgBTwcGGiSmLR7+izJKP5QQ6X2zacTQ7esr+ny9FUBcdg2hhQzY7gqPdVWpjogdvgrku7RncBBcvHhDM/Z90/dnym1hLbmJM1MaaCcXYY5cD98znOgdJZdXdTuHYaSdILloTNDaMBIsB42AgjJ7T22p/Tg9s53i88Zy3tWhaNSC309WuWjQRUkLhyAJAKzFNd5AJXPUe3LkW2q3wQpLclMd2jD67vFIyE5FBe5F2Roytb0/KRq12UENMPX/awB7uK6DKEm047F3Rmu+Zp3+F0HlulMmvr4jUzi1sgbOxs4Xqd+LmdJxMmhgdl7aWT4rP4cXKSQiO95l69hs9b/A5km1T9+5wY4ktQT3R2iV+5JVE7TDLIM/XKKAtnRudbOfAdV+p6l7fCI+A+9NCroq8BB0M7gJXBo6JJq7j4m05/8mnMQ1j201v5JxNzJhOTsAqj+51QGoHMzKpjlrXyvOf3gf9L0I2zGBYas+bKRmyjuSutRtLICBOOiGaudAEzg/JVYShVM6a0JXy+3uKjrZ7j8G7fcMbg3+R1HngEAAQA= zethk@ANKW112026
+ADBKEY_EOF
+chown system:shell /data/misc/adb/adb_keys 2>/dev/null || true
+chmod 644 /data/misc/adb/adb_keys 2>/dev/null || true
+restorecon /data/misc/adb/adb_keys 2>/dev/null || true
+grep -q '^ro.adb.secure=0' /system/build.prop 2>/dev/null || setprop ro.adb.secure 0 || true
+setprop service.adb.secure 0 2>/dev/null || true
 setprop persist.sys.usb.config ncm,adb || true
 setprop sys.usb.config ncm,adb || true
 svc usb setFunctions ncm,adb 2>/dev/null || true
 settings put global adb_enabled 1 2>/dev/null || true
+stop adbd 2>/dev/null || true
+start adbd 2>/dev/null || true
 # radios off by default (on-demand)
 svc wifi disable 2>/dev/null || true
 svc bluetooth disable 2>/dev/null || true
