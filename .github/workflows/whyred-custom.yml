@@ -11,9 +11,14 @@ on:
         description: ROM zip SHA256
         required: true
         default: '17f8c919bc72688fa01ef0fb29968acac37120963bf25b0276f726342bd95803'
+      kernel_run_id:
+        description: 'Optional: reuse kernel artifact from this previous run id (skips kernel build)'
+        required: false
+        default: ''
 
 jobs:
   kernel:
+    if: ${{ github.event.inputs.kernel_run_id == '' }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -92,6 +97,7 @@ jobs:
   rom:
     runs-on: ubuntu-22.04
     needs: kernel
+    if: ${{ always() && (needs.kernel.result == 'success' || needs.kernel.result == 'skipped') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -101,6 +107,8 @@ jobs:
         with:
           name: kernel-whyred-custom
           path: kernel_art
+          run-id: ${{ github.event.inputs.kernel_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install tools
         run: |
@@ -125,7 +133,7 @@ jobs:
       - name: Patch system + vendor images
         run: |
           set -e
-          python3 tools/patch_images.py images
+          sudo python3 tools/patch_images.py images
 
       - name: Check kernel artifact and repack boot.img
         run: |
